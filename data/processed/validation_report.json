@@ -1,0 +1,63 @@
+{
+  "yield_maha": {
+    "rows": 4700,
+    "cols": 5,
+    "years": [
+      1978,
+      2024
+    ]
+  },
+  "yield_yala": {
+    "rows": 4700,
+    "cols": 5,
+    "years": [
+      1979,
+      2025
+    ]
+  },
+  "rain_maha": {
+    "rows": 1100,
+    "cols": 4,
+    "years": [
+      1981,
+      2024
+    ]
+  },
+  "rain_yala": {
+    "rows": 1100,
+    "cols": 4,
+    "years": [
+      1981,
+      2024
+    ]
+  },
+  "oni": {
+    "rows": 924,
+    "missing": 6
+  },
+  "dmi": {
+    "rows": 1884,
+    "missing": 7
+  },
+  "climate_features": {
+    "rows": 313,
+    "cols": 10
+  },
+  "districts": {
+    "yield_count": 25,
+    "rain_count": 25,
+    "yield_only": [],
+    "rain_only": []
+  },
+  "integrated": {
+    "rows": 2200,
+    "cols": 13,
+    "years": [
+      1981,
+      2024
+    ],
+    "districts_count": 25,
+    "missing_yield": 73,
+    "duplicates": 0
+  }
+}

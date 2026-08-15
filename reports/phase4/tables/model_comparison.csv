@@ -1,0 +1,5 @@
+Model,CV_RMSE (Train/Val),Test_MAE,Test_RMSE,Test_R2,Best_Params
+Baseline (Mean),,861.8160494723788,1054.6297443297324,-0.33349646369366903,{}
+Linear Regression (Ridge),656.971568833613,582.66507462657,735.6367106389224,0.35118837264341995,{'regressor__alpha': 1.0}
+Random Forest,671.6042280727161,521.2525419317387,670.2895902267519,0.4613374457079299,"{'regressor__n_estimators': 100, 'regressor__min_samples_split': 5, 'regressor__max_depth': 30}"
+XGBoost,682.7958784896907,515.539908964888,661.8852822705688,0.47476061390627944,"{'regressor__subsample': 0.8, 'regressor__n_estimators': 200, 'regressor__max_depth': 7, 'regressor__learning_rate': 0.05}"
