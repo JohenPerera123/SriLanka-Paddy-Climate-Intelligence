@@ -1,54 +1,36 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
 import joblib
 import pandas as pd
 import os
 import uvicorn
+from typing import Optional
+
+from schemas.api_models import (
+    PredictionRequest, PredictionResponse, DistrictResponse, 
+    SummaryResponse, BIResponse, ClimateResponse, HistoryResponse
+)
+from services.data_service import DataService
 
 app = FastAPI(title="PaddyClimate AI API", description="Sri Lankan Paddy Yield Prediction & Climate Intelligence Platform API")
 
-# Configure CORS for frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # For development
+    allow_origins=["*"], 
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Global variables for model
 model = None
-
-# Base directory relative to this file
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL_PATH = os.path.join(BASE_DIR, "models", "best_yield_model.pkl")
 
-# Schemas
-class PredictionRequest(BaseModel):
-    district: str
-    year: int
-    season: str
-    rainfall_mm: float
-    oni_mean: float
-    dmi_mean: float
-    # Optional defaults for prediction if the user doesn't provide them
-    oni_std: float = 0.2
-    oni_min: float = -0.5
-    oni_max: float = 0.5
-    dmi_std: float = 0.2
-    dmi_min: float = -0.5
-    dmi_max: float = 0.5
-
-class PredictionResponse(BaseModel):
-    predicted_yield: float
-    district: str
-    year: int
-    season: str
-    model_name: str
+# Initialize data service
+data_service = DataService()
 
 @app.on_event("startup")
-def load_model():
+def load_resources():
     global model
     try:
         if os.path.exists(MODEL_PATH):
@@ -58,26 +40,22 @@ def load_model():
             print(f"Warning: Model not found at {MODEL_PATH}")
     except Exception as e:
         print(f"Error loading model: {e}")
+        
+    # Data is already loaded via DataService singleton instantiation
 
 @app.get("/api/health")
 def health_check():
     return {"status": "ok", "message": "API is running."}
 
-@app.get("/api/districts")
+@app.get("/api/districts", response_model=DistrictResponse)
 def get_districts():
-    # Return a stub list of districts
-    districts = ["Ampara", "Anuradhapura", "Badulla", "Batticaloa", "Colombo", "Galle", "Gampaha", "Hambantota", "Jaffna", "Kalutara", "Kandy", "Kegalle", "Kilinochchi", "Kurunegala", "Mannar", "Matale", "Matara", "Monaragala", "Mullaitivu", "Nuwara Eliya", "Polonnaruwa", "Puttalam", "Ratnapura", "Trincomalee", "Vavuniya"]
-    return {"districts": districts}
+    districts = data_service.get_districts()
+    return DistrictResponse(districts=districts)
 
-@app.get("/api/summary")
+@app.get("/api/summary", response_model=SummaryResponse)
 def get_summary():
-    # Return KPI stubs
-    return {
-        "districts_covered": 25,
-        "historical_years": 44,
-        "average_yield": 3541.6,
-        "average_rainfall": 813.8
-    }
+    summary_data = data_service.get_summary()
+    return SummaryResponse(**summary_data)
 
 @app.post("/api/predict", response_model=PredictionResponse)
 def predict_yield(request: PredictionRequest):
@@ -85,10 +63,7 @@ def predict_yield(request: PredictionRequest):
     if model is None:
         raise HTTPException(status_code=503, detail="Model is not loaded.")
     
-    # Map season to numeric if that's what the pipeline expects
     season_num = 0 if request.season.lower() == 'maha' else 1
-    
-    # Feature Engineering logic mimicking training
     rainfall_mm_sq = request.rainfall_mm ** 2
     
     input_data = pd.DataFrame([{
@@ -119,17 +94,36 @@ def predict_yield(request: PredictionRequest):
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-@app.get("/api/climate")
+@app.get("/api/climate", response_model=ClimateResponse)
 def get_climate():
-    return {"status": "placeholder", "message": "Climate API foundation."}
+    climate_data = data_service.get_climate_data()
+    return ClimateResponse(**climate_data)
 
-@app.get("/api/bi")
+@app.get("/api/bi", response_model=BIResponse)
 def get_bi():
-    return {"status": "placeholder", "message": "Business Intelligence API foundation."}
+    bi_data = data_service.get_bi_data()
+    return BIResponse(**bi_data)
 
-@app.get("/api/history")
-def get_history():
-    return {"status": "placeholder", "message": "Historical Data API foundation."}
+@app.get("/api/history", response_model=HistoryResponse)
+def get_history(
+    district: Optional[str] = Query(None, description="Filter by district"),
+    season: Optional[str] = Query(None, description="Filter by season"),
+    start_year: Optional[int] = Query(None, description="Start year filter"),
+    end_year: Optional[int] = Query(None, description="End year filter")
+):
+    if district:
+        valid_districts = [d.lower() for d in data_service.get_districts()]
+        if district.lower() not in valid_districts:
+            raise HTTPException(status_code=400, detail=f"Invalid district: {district}")
+            
+    if season and season.lower() not in ['maha', 'yala']:
+        raise HTTPException(status_code=400, detail=f"Invalid season: {season}")
+        
+    if start_year and end_year and start_year > end_year:
+        raise HTTPException(status_code=400, detail="start_year cannot be greater than end_year")
+
+    history_records = data_service.get_history(district, season, start_year, end_year)
+    return HistoryResponse(records=history_records, total=len(history_records))
 
 @app.get("/api/ai")
 def ai_assistant(query: str = ""):
