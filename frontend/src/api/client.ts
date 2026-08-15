@@ -122,6 +122,15 @@ export interface ChatResponse {
   map_directive?: MapDirective;
 }
 
+export interface ModelInsightsResponse {
+  model: string;
+  test_r2: number;
+  test_rmse: number;
+  validation_strategy: string;
+  top_features_shap: string[];
+  note: string;
+}
+
 export const api = {
   getSummary: async (): Promise<SummaryResponse> => {
     const response = await apiClient.get<SummaryResponse>('/api/summary');
@@ -150,6 +159,11 @@ export const api = {
   
   chat: async (req: ChatRequest): Promise<ChatResponse> => {
     const response = await apiClient.post<ChatResponse>('/api/chat', req);
+    return response.data;
+  },
+  
+  getModelInsights: async (): Promise<ModelInsightsResponse> => {
+    const response = await apiClient.get<ModelInsightsResponse>('/api/model-insights');
     return response.data;
   }
 };

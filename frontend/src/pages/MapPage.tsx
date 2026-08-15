@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import React, { useState, useMemo } from 'react';
+import { MapContainer, TileLayer, GeoJSON } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useHistory } from '../hooks/useQueries';
 import { Filter, AlertTriangle } from 'lucide-react';
 import L from 'leaflet';
+// @ts-ignore
+import sriLankaGeoJSON from '../assets/data/sri-lanka-districts.json';
 
 // Fix Leaflet's default icon path issues in React
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -13,29 +15,52 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
 
-// A simplified set of coordinates for Sri Lankan districts for demonstration.
-// In a full implementation, a robust GeoJSON layer should be used.
-const DISTRICT_COORDS: Record<string, [number, number]> = {
-  "Ampara": [7.2968, 81.6724],
-  "Anuradhapura": [8.3114, 80.4168],
-  "Colombo": [6.9271, 79.8612],
-  "Galle": [6.0328, 80.2150],
-  "Jaffna": [9.6615, 80.0255],
-  "Kandy": [7.2906, 80.6337],
-  "Kurunegala": [7.4818, 80.3609],
-  "Trincomalee": [8.5811, 81.2335],
-  // Other districts fallback to center or are omitted if not in this mock dict
-};
-
 const MapPage: React.FC = () => {
   const [selectedYear, setSelectedYear] = useState<number>(2024);
   const [selectedSeason, setSelectedSeason] = useState<string>('Maha');
+  const [selectedMetric, setSelectedMetric] = useState<'yield' | 'rainfall'>('yield');
   
   const { data: historyData, isLoading, isError } = useHistory({
     start_year: selectedYear,
     end_year: selectedYear,
     season: selectedSeason
   });
+
+  const { dataDict, minVal, maxVal } = useMemo(() => {
+    if (!historyData || !historyData.records) return { dataDict: {}, minVal: 0, maxVal: 0 };
+    
+    const dict: Record<string, number> = {};
+    let min = Infinity;
+    let max = -Infinity;
+    
+    historyData.records.forEach(r => {
+      const val = selectedMetric === 'yield' ? r.yield_kg_per_ha : r.rainfall_mm;
+      if (val != null) {
+        dict[r.district.toLowerCase()] = val;
+        if (val < min) min = val;
+        if (val > max) max = val;
+      }
+    });
+    
+    return { dataDict: dict, minVal: min === Infinity ? 0 : min, maxVal: max === -Infinity ? 0 : max };
+  }, [historyData, selectedMetric]);
+
+  const getColor = (val: number | undefined) => {
+    if (val === undefined || maxVal === minVal) return '#f1f5f9'; // neutral slate-100
+    
+    // Normalize value between 0 and 1
+    const normalized = (val - minVal) / (maxVal - minVal);
+    
+    if (selectedMetric === 'yield') {
+      // Light green to dark green: hsl(142, 70%, lightness)
+      const lightness = 85 - (normalized * 55); // 85% to 30%
+      return `hsl(142, 70%, ${lightness}%)`;
+    } else {
+      // Light blue to dark blue: hsl(220, 80%, lightness)
+      const lightness = 85 - (normalized * 55); // 85% to 30%
+      return `hsl(220, 80%, ${lightness}%)`;
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -45,8 +70,16 @@ const MapPage: React.FC = () => {
           <p className="text-muted-foreground">Spatial distribution of historical paddy yield and rainfall.</p>
         </div>
         
-        <div className="bg-card border border-border p-2 rounded-lg flex gap-2 items-center shadow-sm">
+        <div className="bg-card border border-border p-2 rounded-lg flex gap-2 items-center shadow-sm flex-wrap">
           <Filter size={18} className="text-muted-foreground ml-2" />
+          <select 
+            value={selectedMetric} 
+            onChange={e => setSelectedMetric(e.target.value as 'yield' | 'rainfall')}
+            className="rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-sm focus:outline-none"
+          >
+            <option value="yield">Yield (kg/ha)</option>
+            <option value="rainfall">Rainfall (mm)</option>
+          </select>
           <select 
             value={selectedSeason} 
             onChange={e => setSelectedSeason(e.target.value)}
@@ -81,33 +114,68 @@ const MapPage: React.FC = () => {
             url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
           />
           
-          {!isLoading && historyData?.records.map((record, idx) => {
-            const coords = DISTRICT_COORDS[record.district];
-            if (!coords) return null; // Skip if no coords in mock dict
-            
-            return (
-              <Marker key={idx} position={coords}>
-                <Popup>
-                  <div className="text-sm">
-                    <h3 className="font-bold text-lg mb-1">{record.district}</h3>
-                    <p className="text-muted-foreground mb-2">{record.season} {record.year}</p>
-                    <div className="space-y-1">
-                      <div className="flex justify-between gap-4">
-                        <span className="font-medium">Yield:</span>
-                        <span>{record.yield_kg_per_ha ? `${Math.round(record.yield_kg_per_ha).toLocaleString()} kg/ha` : 'N/A'}</span>
-                      </div>
-                      <div className="flex justify-between gap-4">
-                        <span className="font-medium">Rainfall:</span>
-                        <span>{record.rainfall_mm ? `${Math.round(record.rainfall_mm).toLocaleString()} mm` : 'N/A'}</span>
-                      </div>
-                    </div>
-                  </div>
-                </Popup>
-              </Marker>
-            )
-          })}
+          <GeoJSON 
+            key={`${selectedYear}-${selectedSeason}-${selectedMetric}-${isLoading}`}
+            data={sriLankaGeoJSON as any} 
+            style={(feature) => {
+              let fill = '#f1f5f9';
+              if (feature?.properties?.shapeName) {
+                const districtName = feature.properties.shapeName.replace(' District', '').toLowerCase();
+                fill = getColor(dataDict[districtName]);
+              }
+              return {
+                color: '#475569',
+                weight: 1,
+                fillColor: fill,
+                fillOpacity: 0.8
+              };
+            }}
+            onEachFeature={(feature, layer) => {
+              if (feature.properties && feature.properties.shapeName) {
+                const rawName = feature.properties.shapeName.replace(' District', '');
+                const districtName = rawName.toLowerCase();
+                const val = dataDict[districtName];
+                
+                let tooltipContent = `<div class="font-bold text-sm">${rawName}</div>`;
+                if (val !== undefined) {
+                  const formattedVal = Math.round(val).toLocaleString();
+                  const unit = selectedMetric === 'yield' ? 'kg/ha' : 'mm';
+                  tooltipContent += `<div class="text-xs text-muted-foreground mt-1">${selectedMetric === 'yield' ? 'Yield' : 'Rainfall'}: <strong>${formattedVal}</strong> ${unit}</div>`;
+                } else {
+                  tooltipContent += `<div class="text-xs text-muted-foreground italic mt-1">No data available</div>`;
+                }
+                
+                layer.bindTooltip(tooltipContent, { sticky: true });
+              }
+            }}
+          />
         </MapContainer>
         
+        {/* Map Legend */}
+        {!isLoading && !isError && maxVal > 0 && (
+          <div className="absolute bottom-6 right-6 bg-card/90 backdrop-blur-sm p-3 rounded-lg shadow-md border border-border z-[1000] text-xs">
+            <div className="font-semibold mb-2 text-foreground">
+              {selectedMetric === 'yield' ? 'Paddy Yield (kg/ha)' : 'Rainfall (mm)'}
+            </div>
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-4 h-4 rounded border border-slate-300" style={{ backgroundColor: getColor(maxVal) }}></div>
+              <span className="text-muted-foreground">High ({Math.round(maxVal).toLocaleString()})</span>
+            </div>
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-4 h-4 rounded border border-slate-300" style={{ backgroundColor: getColor(minVal + (maxVal-minVal)/2) }}></div>
+              <span className="text-muted-foreground">Medium</span>
+            </div>
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-4 h-4 rounded border border-slate-300" style={{ backgroundColor: getColor(minVal) }}></div>
+              <span className="text-muted-foreground">Low ({Math.round(minVal).toLocaleString()})</span>
+            </div>
+            <div className="flex items-center gap-2 pt-2 border-t border-border">
+              <div className="w-4 h-4 rounded bg-[#f1f5f9] border border-slate-300"></div>
+              <span className="italic text-muted-foreground">No Data</span>
+            </div>
+          </div>
+        )}
+
         {isLoading && (
           <div className="absolute inset-0 bg-background/50 backdrop-blur-sm flex items-center justify-center z-[1000]">
             <div className="bg-card p-4 rounded-lg shadow-lg flex items-center gap-3">
@@ -118,8 +186,8 @@ const MapPage: React.FC = () => {
         )}
       </div>
 
-      <div className="bg-blue-50 text-blue-800 p-4 rounded-lg text-sm">
-        <p><strong>Note:</strong> District markers are currently displayed using static point coordinates for demonstration. A complete GeoJSON integration is required for district polygon boundaries.</p>
+      <div className="bg-emerald-50 text-emerald-800 p-4 rounded-lg text-sm">
+        <p><strong>Note:</strong> Map visualizations now reflect dynamic historical data via choropleth styling.</p>
       </div>
     </div>
   );

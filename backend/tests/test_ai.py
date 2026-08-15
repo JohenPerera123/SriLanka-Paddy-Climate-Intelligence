@@ -9,16 +9,15 @@ client = TestClient(app)
 
 @pytest.fixture
 def mock_gemini():
-    with patch("backend.services.ai_service.genai.GenerativeModel") as mock_model:
-        yield mock_model
+    with patch("backend.services.ai_service.genai.Client") as mock_client:
+        yield mock_client
 
 def test_chat_success(mock_gemini):
-    # Mocking Gemini chat session
-    mock_session = MagicMock()
-    mock_response = MagicMock()
-    mock_response.text = '{"reply": "Hello, how can I help?", "structured_data": null, "map_directive": null}'
-    mock_session.send_message.return_value = mock_response
-    mock_gemini.return_value.start_chat.return_value = mock_session
+    # Mocking Gemini interactions
+    mock_interaction = MagicMock()
+    mock_interaction.output_text = '{"reply": "Hello, how can I help?", "structured_data": null, "map_directive": null}'
+    mock_interaction.steps = []
+    mock_gemini.return_value.interactions.create.return_value = mock_interaction
 
     # Force a valid key
     with patch.dict(os.environ, {"GEMINI_API_KEY": "fake_key"}):
@@ -36,48 +35,45 @@ def test_chat_missing_api_key():
     # Force an invalid/missing key
     with patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
         # Reset the cached model
-        AIService._model = None
+        AIService._client = None
         response = client.post("/api/chat", json={
             "messages": [{"role": "user", "content": "Hi"}]
         })
         
     assert response.status_code == 200
     data = response.json()
-    assert "foundational mode" in data["reply"]
+    assert "Gemini is currently unavailable" in data["reply"]
 
 def test_chat_gemini_failure(mock_gemini):
     # Mock a generic API failure
-    mock_session = MagicMock()
-    mock_session.send_message.side_effect = Exception("API rate limit exceeded")
-    mock_gemini.return_value.start_chat.return_value = mock_session
+    mock_gemini.return_value.interactions.create.side_effect = Exception("API rate limit exceeded")
 
     with patch.dict(os.environ, {"GEMINI_API_KEY": "fake_key"}):
-        AIService._model = None
+        AIService._client = None
         response = client.post("/api/chat", json={
             "messages": [{"role": "user", "content": "Hi"}]
         })
         
     assert response.status_code == 200
     data = response.json()
-    assert "temporarily unavailable" in data["reply"]
+    assert "Gemini is currently unavailable" in data["reply"]
 
 def test_chat_malformed_json_response(mock_gemini):
     # Mock a malformed JSON response
-    mock_session = MagicMock()
-    mock_response = MagicMock()
-    mock_response.text = '{"reply": "Missing quote}'
-    mock_session.send_message.return_value = mock_response
-    mock_gemini.return_value.start_chat.return_value = mock_session
+    mock_interaction = MagicMock()
+    mock_interaction.output_text = '{"reply": "Missing quote}'
+    mock_interaction.steps = []
+    mock_gemini.return_value.interactions.create.return_value = mock_interaction
 
     with patch.dict(os.environ, {"GEMINI_API_KEY": "fake_key"}):
-        AIService._model = None
+        AIService._client = None
         response = client.post("/api/chat", json={
             "messages": [{"role": "user", "content": "Hi"}]
         })
         
     assert response.status_code == 200
     data = response.json()
-    assert "error formatting my response" in data["reply"]
+    assert "Missing quote" in data["reply"]
 
 def test_chat_empty_messages():
     response = client.post("/api/chat", json={"messages": []})

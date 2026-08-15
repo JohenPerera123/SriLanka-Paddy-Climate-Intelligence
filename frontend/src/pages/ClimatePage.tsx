@@ -18,29 +18,29 @@ const ClimatePage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 animate-pulse">
-        <div className="h-10 w-1/3 bg-slate-200 dark:bg-slate-800 rounded"></div>
-        <div className="h-4 w-1/2 bg-slate-200 dark:bg-slate-800 rounded mb-8"></div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="h-28 bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
-          <div className="h-28 bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
+      <div className="space-y-8 animate-pulse p-2">
+        <div className="h-12 w-1/3 bg-slate-200 rounded-lg"></div>
+        <div className="h-4 w-1/2 bg-slate-200 rounded mb-8"></div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="h-32 bg-slate-200 rounded-2xl"></div>
+          <div className="h-32 bg-slate-200 rounded-2xl"></div>
         </div>
-        <div className="h-[400px] bg-slate-200 dark:bg-slate-800 rounded-xl"></div>
+        <div className="h-[400px] bg-slate-200 rounded-2xl"></div>
       </div>
     );
   }
 
   if (isError || !climateData) {
     return (
-      <div className="bg-red-50 border border-red-200 text-red-700 p-6 rounded-xl flex items-center justify-between">
+      <div className="bg-destructive/10 border border-destructive/20 text-destructive p-6 rounded-2xl flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-4">
           <AlertTriangle size={32} />
           <div>
-            <h3 className="font-semibold text-lg">Data Unreachable</h3>
-            <p>Failed to load Climate Intelligence data from the server.</p>
+            <h3 className="font-bold text-lg">Data Unreachable</h3>
+            <p className="font-medium text-sm">Failed to load Climate Intelligence data from the server.</p>
           </div>
         </div>
-        <button onClick={() => refetch()} className="bg-red-100 hover:bg-red-200 px-6 py-2 rounded-lg font-medium transition-colors">
+        <button onClick={() => refetch()} className="bg-destructive/20 hover:bg-destructive/30 px-6 py-2.5 rounded-xl font-bold transition-colors">
           Retry Connection
         </button>
       </div>
@@ -56,79 +56,117 @@ const ClimatePage: React.FC = () => {
   }));
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Climate Intelligence</h1>
-        <p className="text-muted-foreground">Historical analysis of Oceanic Niño Index (ONI), Dipole Mode Index (DMI), and Rainfall.</p>
+    <div className="space-y-8 animate-in fade-in duration-500 max-w-7xl mx-auto pb-12">
+      <div className="bg-white p-6 rounded-2xl shadow-sm border border-border">
+        <h1 className="text-3xl font-extrabold tracking-tight mb-2 text-foreground flex items-center gap-3">
+          <CloudSun className="text-primary" size={32} /> Climate Intelligence
+        </h1>
+        <p className="text-muted-foreground text-lg">Historical macro-climate tracking of El Niño Southern Oscillation (ONI), Indian Ocean Dipole (DMI), and National Rainfall.</p>
       </div>
 
-      <div className="bg-blue-50 border border-blue-200 text-blue-800 rounded-lg p-4 text-sm">
-        <p><strong>Note:</strong> All visualizations below represent <em>historical observations</em>. They are not predictive forecasts of future weather patterns.</p>
+      <div className="bg-blue-50/50 border-l-4 border-l-blue-500 border-y border-r border-blue-200 text-blue-900 rounded-r-lg p-5 flex gap-4 shadow-sm">
+        <div className="text-sm">
+          <p className="font-bold text-base mb-1 text-blue-800">Historical Context</p>
+          <p className="leading-relaxed">All visualizations below represent <em>historical observations</em> utilized by the ML model for training. They are not predictive forecasts of future weather patterns.</p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-card border border-border rounded-xl p-5 shadow-sm flex items-center gap-4">
-          <div className="bg-blue-100 text-blue-600 p-3 rounded-lg">
-            <CloudRain size={24} />
+        <div className="bg-card border border-border rounded-2xl p-6 shadow-md shadow-slate-200/50 flex items-center gap-5">
+          <div className="bg-primary/10 text-primary p-4 rounded-2xl">
+            <CloudRain size={28} />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-muted-foreground">Global Avg Maha Rainfall</h3>
-            <p className="text-2xl font-bold">{climateData.maha_rainfall_avg?.toFixed(0) || 'N/A'} <span className="text-sm font-normal text-muted-foreground">mm</span></p>
+            <h3 className="text-sm font-bold text-slate-500 uppercase tracking-widest mb-1">Mean Maha Rainfall</h3>
+            <p className="text-4xl font-black text-slate-800">{climateData.maha_rainfall_avg?.toFixed(0) || 'N/A'} <span className="text-lg font-bold text-slate-400">mm</span></p>
           </div>
         </div>
         
-        <div className="bg-card border border-border rounded-xl p-5 shadow-sm flex items-center gap-4">
-          <div className="bg-emerald-100 text-emerald-600 p-3 rounded-lg">
-            <Droplets size={24} />
+        <div className="bg-card border border-border rounded-2xl p-6 shadow-md shadow-slate-200/50 flex items-center gap-5">
+          <div className="bg-emerald-50 text-emerald-600 p-4 rounded-2xl">
+            <Droplets size={28} />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-muted-foreground">Global Avg Yala Rainfall</h3>
-            <p className="text-2xl font-bold">{climateData.yala_rainfall_avg?.toFixed(0) || 'N/A'} <span className="text-sm font-normal text-muted-foreground">mm</span></p>
+            <h3 className="text-sm font-bold text-slate-500 uppercase tracking-widest mb-1">Mean Yala Rainfall</h3>
+            <p className="text-4xl font-black text-slate-800">{climateData.yala_rainfall_avg?.toFixed(0) || 'N/A'} <span className="text-lg font-bold text-slate-400">mm</span></p>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 min-w-0">
         {/* ENSO/ONI Chart */}
-        <div className="bg-card border border-border rounded-xl p-6 shadow-sm lg:col-span-2">
-          <div className="flex items-center gap-2 mb-4">
-            <CloudSun className="text-orange-500" />
-            <h2 className="text-lg font-semibold">Macro-Climate Indices (ONI & DMI) over Time</h2>
+        <div className="bg-white border border-border rounded-2xl p-6 shadow-md shadow-slate-200/50 lg:col-span-2 min-w-0">
+          <div className="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+            <div className="p-2 bg-orange-50 rounded-lg text-orange-500"><CloudSun size={20} /></div>
+            <h2 className="text-xl font-bold text-slate-800">Macro-Climate Indices (ONI & DMI) over Time</h2>
           </div>
-          <div className="h-[350px]">
+          <div className="h-[400px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                <XAxis dataKey="year" />
-                <YAxis label={{ value: 'Index Magnitude', angle: -90, position: 'insideLeft', offset: -10 }} />
-                <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0' }} />
-                <Legend />
-                <ReferenceLine y={0.5} stroke="red" strokeDasharray="3 3" label="El Niño Threshold" />
-                <ReferenceLine y={-0.5} stroke="blue" strokeDasharray="3 3" label="La Niña Threshold" />
-                <Line type="monotone" dataKey="oni_mean" name="ONI (ENSO)" stroke="#f97316" strokeWidth={2} dot={{ r: 1 }} activeDot={{ r: 6 }} />
-                <Line type="monotone" dataKey="dmi_mean" name="DMI (IOD)" stroke="#8b5cf6" strokeWidth={2} dot={{ r: 1 }} activeDot={{ r: 6 }} />
+                <CartesianGrid strokeDasharray="3 3" opacity={0.6} vertical={false} stroke="#e2e8f0" />
+                <XAxis dataKey="year" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} dy={10} />
+                <YAxis label={{ value: 'Index Magnitude', angle: -90, position: 'insideLeft', offset: -10, fill: '#64748b', fontSize: 13, fontWeight: 600 }} axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} dx={-10} />
+                <Tooltip 
+                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)', backgroundColor: 'rgba(255, 255, 255, 0.95)' }} 
+                  content={({ active, payload, label }) => {
+                    if (active && payload && payload.length) {
+                      return (
+                        <div className="bg-white/95 backdrop-blur shadow-xl border border-slate-100 p-4 rounded-xl">
+                          <p className="font-bold text-slate-800 mb-2 border-b border-slate-100 pb-2">{label}</p>
+                          <div className="flex items-center gap-2 mb-1">
+                            <div className="w-3 h-3 rounded-full bg-orange-500"></div>
+                            <p className="text-sm text-slate-600 font-medium">ONI (ENSO): <span className="font-bold text-slate-900">{Number(payload[0]?.value).toFixed(2)}</span></p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded-full bg-purple-500"></div>
+                            <p className="text-sm text-slate-600 font-medium">DMI (IOD): <span className="font-bold text-slate-900">{Number(payload[1]?.value).toFixed(2)}</span></p>
+                          </div>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+                <Legend wrapperStyle={{ paddingTop: '20px' }} iconType="circle" />
+                <ReferenceLine y={0.5} stroke="#ef4444" strokeDasharray="3 3" label={{ position: 'insideTopLeft', value: 'El Niño Threshold', fill: '#ef4444', fontSize: 12 }} />
+                <ReferenceLine y={-0.5} stroke="#3b82f6" strokeDasharray="3 3" label={{ position: 'insideBottomLeft', value: 'La Niña Threshold', fill: '#3b82f6', fontSize: 12 }} />
+                <Line type="monotone" dataKey="oni_mean" name="ONI (ENSO)" stroke="#f97316" strokeWidth={3} dot={{ r: 4, fill: '#f97316', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 8, strokeWidth: 0 }} />
+                <Line type="monotone" dataKey="dmi_mean" name="DMI (IOD)" stroke="#8b5cf6" strokeWidth={3} dot={{ r: 4, fill: '#8b5cf6', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 8, strokeWidth: 0 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         {/* Rainfall Chart */}
-        <div className="bg-card border border-border rounded-xl p-6 shadow-sm lg:col-span-2">
-          <div className="flex items-center gap-2 mb-4">
-            <CloudRain className="text-blue-500" />
-            <h2 className="text-lg font-semibold">Average District Rainfall Trend</h2>
+        <div className="bg-white border border-border rounded-2xl p-6 shadow-md shadow-slate-200/50 lg:col-span-2 min-w-0">
+          <div className="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+            <div className="p-2 bg-blue-50 rounded-lg text-blue-500"><CloudRain size={20} /></div>
+            <h2 className="text-xl font-bold text-slate-800">Average District Rainfall Trend</h2>
           </div>
-          <div className="h-[300px]">
+          <div className="h-[350px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                <XAxis dataKey="year" />
-                <YAxis label={{ value: 'Rainfall (mm)', angle: -90, position: 'insideLeft', offset: -10 }} />
+                <CartesianGrid strokeDasharray="3 3" opacity={0.6} vertical={false} stroke="#e2e8f0" />
+                <XAxis dataKey="year" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} dy={10} />
+                <YAxis label={{ value: 'Rainfall (mm)', angle: -90, position: 'insideLeft', offset: -10, fill: '#64748b', fontSize: 13, fontWeight: 600 }} axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} dx={-10} />
                 <Tooltip 
-                  formatter={(value: any) => [`${value} mm`, 'Rainfall']}
-                  contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0' }} 
+                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)', backgroundColor: 'rgba(255, 255, 255, 0.95)' }} 
+                  content={({ active, payload, label }) => {
+                    if (active && payload && payload.length) {
+                      return (
+                        <div className="bg-white/95 backdrop-blur shadow-xl border border-slate-100 p-4 rounded-xl">
+                          <p className="font-bold text-slate-800 mb-2 border-b border-slate-100 pb-2">{label} Trend</p>
+                          <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded-full bg-blue-500"></div>
+                            <p className="text-sm text-slate-600 font-medium">Avg Rainfall: <span className="font-bold text-blue-600 text-lg">{Number(payload[0]?.value).toFixed(0)} <span className="text-sm">mm</span></span></p>
+                          </div>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
                 />
-                <Line type="monotone" dataKey="rainfall_mean" name="Avg Rainfall" stroke="#3b82f6" strokeWidth={3} dot={{ r: 2 }} activeDot={{ r: 6 }} fill="#bfdbfe" />
+                <Line type="monotone" dataKey="rainfall_mean" name="Avg Rainfall" stroke="#3b82f6" strokeWidth={4} dot={{ r: 4, fill: '#3b82f6', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 8, strokeWidth: 0 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>

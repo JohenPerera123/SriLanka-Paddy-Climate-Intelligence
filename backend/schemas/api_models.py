@@ -90,3 +90,11 @@ class ChatResponse(BaseModel):
     reply: str
     structured_data: Optional[Dict[str, Any]] = None
     map_directive: Optional[MapDirective] = None
+
+class ModelInsightsResponse(BaseModel):
+    model: str
+    test_r2: float
+    test_rmse: float
+    validation_strategy: str
+    top_features_shap: List[str]
+    note: str

@@ -144,11 +144,11 @@ const BIPage: React.FC = () => {
       )}
 
       {/* Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 min-w-0">
         
         {/* District Comparison */}
-        <div className="bg-card border border-border rounded-xl p-6 shadow-sm lg:col-span-2">
-          <h2 className="text-lg font-semibold mb-4">Average Yield by District</h2>
+        <div className="bg-card border border-border rounded-xl p-6 shadow-sm lg:col-span-2 min-w-0">
+          <h2 className="text-lg font-semibold mb-4 truncate">Average Yield by District</h2>
           <div className="h-[400px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
@@ -177,8 +177,8 @@ const BIPage: React.FC = () => {
         </div>
 
         {/* Season Comparison */}
-        <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
-          <h2 className="text-lg font-semibold mb-4">Season Comparison</h2>
+        <div className="bg-card border border-border rounded-xl p-6 shadow-sm min-w-0">
+          <h2 className="text-lg font-semibold mb-4 truncate">Season Comparison</h2>
           <div className="h-[400px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
@@ -201,8 +201,8 @@ const BIPage: React.FC = () => {
         </div>
 
         {/* Historical Trend */}
-        <div className="bg-card border border-border rounded-xl p-6 shadow-sm lg:col-span-3">
-          <h2 className="text-lg font-semibold mb-4">Historical Yield Trend (1981 - 2024)</h2>
+        <div className="bg-card border border-border rounded-xl p-6 shadow-sm lg:col-span-3 min-w-0">
+          <h2 className="text-lg font-semibold mb-4 truncate">Historical Yield Trend (1981 - 2024)</h2>
           <div className="h-[350px]">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart

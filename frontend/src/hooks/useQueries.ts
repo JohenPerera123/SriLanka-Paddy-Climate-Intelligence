@@ -53,3 +53,11 @@ export const useChat = () => {
     mutationFn: (req: ChatRequest) => api.chat(req)
   });
 };
+
+export const useModelInsights = () => {
+  return useQuery({
+    queryKey: ['model-insights'],
+    queryFn: api.getModelInsights,
+    staleTime: 1000 * 60 * 60, // 1 hour
+  });
+};

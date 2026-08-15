@@ -1,15 +1,14 @@
 import React from 'react';
-import { Brain, SearchCode } from 'lucide-react';
+import { Brain, SearchCode, AlertTriangle, Loader2 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { useModelInsights } from '../hooks/useQueries';
 
 const ModelInsightsPage: React.FC = () => {
-  // Static verified metrics from Phase 4
-  const modelMetrics = [
-    { name: 'Baseline (Mean)', r2: -0.3335, color: '#94a3b8' },
-    { name: 'Ridge Regression', r2: 0.3512, color: '#3b82f6' },
-    { name: 'Random Forest', r2: 0.4613, color: '#8b5cf6' },
-    { name: 'XGBoost', r2: 0.4748, color: '#10b981' },
-  ];
+  const { data, isLoading, isError } = useModelInsights();
+
+  const modelMetrics = data ? [
+    { name: data.model, r2: data.test_r2, color: '#10b981' },
+  ] : [];
 
   return (
     <div className="space-y-6 pb-12">
@@ -28,6 +27,22 @@ const ModelInsightsPage: React.FC = () => {
             <p className="text-sm text-muted-foreground">Verified on chronological hold-out test set.</p>
           </div>
         </div>
+
+        {isError && (
+          <div className="bg-red-50 text-red-600 p-4 rounded-lg flex gap-3 items-center mb-6">
+            <AlertTriangle size={20} />
+            Failed to load model insights data.
+          </div>
+        )}
+
+        {isLoading && (
+          <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+            <Loader2 size={32} className="animate-spin mb-4" />
+            <p>Loading model metrics...</p>
+          </div>
+        )}
+
+        {!isLoading && !isError && data && (
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
           <div className="space-y-4">
@@ -64,13 +79,13 @@ const ModelInsightsPage: React.FC = () => {
                 </div>
                 <ul className="space-y-2 mt-4 text-emerald-900/80">
                   <li className="flex justify-between border-b border-emerald-200/50 pb-1">
-                    <span>Test R² Score</span> <span className="font-bold">0.4748</span>
+                    <span>Test R² Score</span> <span className="font-bold">{data.test_r2}</span>
                   </li>
                   <li className="flex justify-between border-b border-emerald-200/50 pb-1">
-                    <span>Test RMSE</span> <span className="font-bold">661.89 kg/ha</span>
+                    <span>Test RMSE</span> <span className="font-bold">{data.test_rmse} kg/ha</span>
                   </li>
                   <li className="flex justify-between pb-1">
-                    <span>Cross-Validation</span> <span className="font-medium text-sm">Chronological TimeSeriesSplit</span>
+                    <span>Cross-Validation</span> <span className="font-medium text-sm">{data.validation_strategy}</span>
                   </li>
                 </ul>
               </div>
@@ -78,12 +93,19 @@ const ModelInsightsPage: React.FC = () => {
 
             <div>
               <h3 className="font-semibold text-lg border-b border-border pb-2 mb-2">Feature Importance</h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Post-hoc explainability methods (SHAP) reveal that <strong>district geography</strong> (captured via Target Encoding), <strong>historical rainfall</strong>, and <strong>seasonality</strong> strongly influence the model's predictions. The model leverages these features to predict expected yield, but these relationships are purely associational and do not prove explicit causation.
-              </p>
+              <div className="text-sm text-muted-foreground leading-relaxed space-y-3">
+                <p>Post-hoc explainability methods (SHAP) reveal the top features influencing the model's predictions:</p>
+                <ul className="list-disc list-inside">
+                  {data.top_features_shap.map((feature, idx) => (
+                    <li key={idx}><strong>{feature}</strong></li>
+                  ))}
+                </ul>
+                <p>{data.note}</p>
+              </div>
             </div>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

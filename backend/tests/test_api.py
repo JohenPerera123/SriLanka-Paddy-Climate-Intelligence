@@ -91,3 +91,15 @@ def test_get_history_invalid_year_range():
     response = client.get("/api/history?start_year=2010&end_year=2000")
     assert response.status_code == 400
     assert "start_year cannot be greater than end_year" in response.json()["detail"]
+
+def test_model_insights():
+    response = client.get("/api/model-insights")
+    assert response.status_code == 200
+    data = response.json()
+    assert "model" in data
+    assert "test_r2" in data
+    assert "test_rmse" in data
+    assert "validation_strategy" in data
+    assert "top_features_shap" in data
+    assert "note" in data
+    assert isinstance(data["top_features_shap"], list)

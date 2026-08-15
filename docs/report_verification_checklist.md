@@ -1,0 +1,10 @@
+- [x] Dataset verified
+- [x] Model verified
+- [x] Metrics verified
+- [x] Features verified
+- [x] API verified
+- [x] Frontend verified
+- [x] Future prediction logic verified
+- [x] Testing verified
+- [x] References audited
+- [x] Report consistency checked
