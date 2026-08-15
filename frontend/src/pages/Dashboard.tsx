@@ -1,16 +1,18 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Map, LineChart, MessageSquare } from 'lucide-react';
+import { ArrowRight, Map, LineChart, MessageSquare, AlertTriangle } from 'lucide-react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Sphere, MeshDistortMaterial } from '@react-three/drei';
+import { useSummary } from '../hooks/useQueries';
 
 const Dashboard: React.FC = () => {
+  const { data: summary, isLoading, isError, refetch } = useSummary();
+
   return (
     <div className="space-y-6">
       {/* Hero Section */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-900 to-slate-900 text-white p-8 md:p-12 shadow-xl">
         <div className="absolute right-0 top-0 w-1/2 h-full hidden md:block opacity-60">
-          {/* Simple 3D Climate/Earth abstraction */}
           <Canvas>
             <OrbitControls enableZoom={false} autoRotate autoRotateSpeed={0.5} />
             <ambientLight intensity={0.5} />
@@ -41,20 +43,62 @@ const Dashboard: React.FC = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { label: 'Districts Covered', value: '25', desc: 'All Sri Lanka' },
-          { label: 'Historical Years', value: '1981 - 2024', desc: '44 years of data' },
-          { label: 'Seasons', value: 'Maha & Yala', desc: 'Biannual cycles' },
-          { label: 'Model Baseline R²', value: '47.5%', desc: 'XGBoost test performance' }
-        ].map((kpi, idx) => (
-          <div key={idx} className="bg-card border border-border rounded-xl p-5 shadow-sm">
-            <h3 className="text-sm font-medium text-muted-foreground">{kpi.label}</h3>
-            <p className="text-2xl font-bold mt-2">{kpi.value}</p>
-            <p className="text-xs text-muted-foreground mt-1">{kpi.desc}</p>
+      {isLoading && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 animate-pulse">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="bg-card border border-border rounded-xl p-5 shadow-sm h-28 bg-slate-100 dark:bg-slate-800"></div>
+          ))}
+        </div>
+      )}
+
+      {isError && (
+        <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <AlertTriangle size={24} />
+            <p>Failed to load summary statistics from the backend.</p>
           </div>
-        ))}
-      </div>
+          <button onClick={() => refetch()} className="bg-red-100 hover:bg-red-200 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+            Retry
+          </button>
+        </div>
+      )}
+
+      {!isLoading && !isError && summary && (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-card border border-border rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
+              <h3 className="text-sm font-medium text-muted-foreground">Districts Covered</h3>
+              <p className="text-2xl font-bold mt-2">{summary.districts_covered}</p>
+              <p className="text-xs text-muted-foreground mt-1">Across all of Sri Lanka</p>
+            </div>
+            <div className="bg-card border border-border rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
+              <h3 className="text-sm font-medium text-muted-foreground">Historical Years</h3>
+              <p className="text-2xl font-bold mt-2">{summary.historical_years}</p>
+              <p className="text-xs text-muted-foreground mt-1">{summary.total_observations} total observations</p>
+            </div>
+            <div className="bg-card border border-border rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
+              <h3 className="text-sm font-medium text-muted-foreground">Average Yield</h3>
+              <p className="text-2xl font-bold mt-2">
+                {summary.average_yield ? summary.average_yield.toLocaleString('en-US', { maximumFractionDigits: 0 }) : 'N/A'}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">kg/ha historically</p>
+            </div>
+            <div className="bg-card border border-border rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow">
+              <h3 className="text-sm font-medium text-muted-foreground">Average Rainfall</h3>
+              <p className="text-2xl font-bold mt-2">
+                {summary.average_rainfall ? summary.average_rainfall.toLocaleString('en-US', { maximumFractionDigits: 0 }) : 'N/A'}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">mm per season</p>
+            </div>
+          </div>
+          
+          <div className="text-xs text-muted-foreground flex gap-4 px-2">
+            <span>Maha records: {summary.maha_observations}</span>
+            <span>Yala records: {summary.yala_observations}</span>
+            <span>Missing yield records: {summary.missing_yield_count}</span>
+          </div>
+        </>
+      )}
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

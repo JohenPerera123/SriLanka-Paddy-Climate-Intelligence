@@ -5,12 +5,16 @@ import pandas as pd
 import os
 import uvicorn
 from typing import Optional
+from dotenv import load_dotenv
 
-from schemas.api_models import (
+load_dotenv()
+
+from backend.schemas.api_models import (
     PredictionRequest, PredictionResponse, DistrictResponse, 
-    SummaryResponse, BIResponse, ClimateResponse, HistoryResponse
+    SummaryResponse, BIResponse, ClimateResponse, HistoryResponse, ChatRequest, ChatResponse
 )
-from services.data_service import DataService
+from backend.services.data_service import DataService
+from backend.services.ai_service import AIService
 
 app = FastAPI(title="PaddyClimate AI API", description="Sri Lankan Paddy Yield Prediction & Climate Intelligence Platform API")
 
@@ -124,6 +128,21 @@ def get_history(
 
     history_records = data_service.get_history(district, season, start_year, end_year)
     return HistoryResponse(records=history_records, total=len(history_records))
+
+@app.post("/api/chat", response_model=ChatResponse)
+def chat_with_ai(request: ChatRequest):
+    """Interact with the Gemini AI Assistant."""
+    messages = [{"role": msg.role, "content": msg.content} for msg in request.messages]
+    
+    if not messages:
+        raise HTTPException(status_code=400, detail="Messages cannot be empty.")
+        
+    # Limit max messages for cost control
+    if len(messages) > 10:
+        messages = messages[-10:]
+        
+    response = AIService.chat(messages)
+    return response
 
 @app.get("/api/ai")
 def ai_assistant(query: str = ""):

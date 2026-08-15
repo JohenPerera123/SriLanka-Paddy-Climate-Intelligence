@@ -1,35 +1,76 @@
 import React from 'react';
+import { Info, Database, Brain, Globe2, ShieldCheck } from 'lucide-react';
 
 const AboutPage: React.FC = () => {
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">About This Project</h1>
-      <p className="text-lg text-muted-foreground">Sri Lankan Paddy Yield Prediction Using Climate Variability and Large-Scale Climate Indices.</p>
-      
-      <div className="bg-card border border-border rounded-xl p-8 shadow-sm space-y-6">
-        <section>
-          <h2 className="text-xl font-semibold mb-3">Project Objective</h2>
-          <p className="text-slate-700 leading-relaxed">
-            This platform serves as a modern agricultural climate intelligence tool. By analyzing historical paddy yield data (1981–2024) across 25 Sri Lankan districts, and mapping them against localized CHIRPS rainfall data and large-scale climate variability indices (Oceanic Niño Index [ONI] and Dipole Mode Index [DMI]), we aim to uncover actionable predictive insights.
-          </p>
-        </section>
+    <div className="max-w-3xl mx-auto space-y-8 pb-12">
+      <div className="text-center">
+        <h1 className="text-4xl font-extrabold tracking-tight mb-4">About PaddyClimate AI</h1>
+        <p className="text-lg text-muted-foreground">
+          Sri Lankan Paddy Yield Prediction & Climate Intelligence Platform
+        </p>
+      </div>
 
-        <section>
-          <h2 className="text-xl font-semibold mb-3">Methodology & Machine Learning</h2>
-          <p className="text-slate-700 leading-relaxed mb-3">
-            The prediction engine utilizes an XGBoost Regressor trained on chronological historical data (1981-2015) and validated on a strict hold-out test set (2016-2024) to completely avoid temporal data leakage.
-          </p>
-          <p className="text-slate-700 leading-relaxed">
-            The model primarily leverages standard and squared seasonal rainfall, ONI, and DMI metrics alongside district and year identifiers to establish a non-linear climate-expected baseline yield.
-          </p>
-        </section>
+      <div className="bg-card border border-border rounded-2xl p-8 shadow-sm">
+        <h2 className="text-2xl font-bold mb-4 flex items-center gap-2">
+          <Info className="text-blue-500" /> Project Overview
+        </h2>
+        <p className="text-muted-foreground leading-relaxed mb-6">
+          PaddyClimate AI is an advanced agricultural intelligence platform built to explore historical 
+          rice yields in Sri Lanka and understand their relationship with large-scale climate phenomena. 
+          The system leverages historical data, statistical machine learning, and interactive visualizations 
+          to support food security analysis without relying on unfounded causal claims.
+        </p>
 
-        <section>
-          <h2 className="text-xl font-semibold mb-3">Limitations</h2>
-          <p className="text-slate-700 leading-relaxed">
-            The model mathematically predicts <strong>climate-expected yield</strong>. It does not possess data regarding socio-economic or political shocks (such as the 2021 agrochemical policy changes). Consequently, the model's predictions reflect what the yield <em>should</em> be based purely on historical technological trends and current climate conditions, and will not foresee unobserved human-driven supply chain failures. Additionally, correlations identified within this tool do not inherently prove biological or physical causation.
-          </p>
-        </section>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+          <div className="flex gap-4">
+            <div className="w-12 h-12 bg-blue-100 text-blue-700 rounded-xl flex items-center justify-center shrink-0">
+              <Database size={24} />
+            </div>
+            <div>
+              <h3 className="font-semibold mb-1">Historical Dataset</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Aggregates 44 years of data (1981–2024) across 25 Sri Lankan districts, covering both the major Maha and Yala cultivation seasons.
+              </p>
+            </div>
+          </div>
+          
+          <div className="flex gap-4">
+            <div className="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-xl flex items-center justify-center shrink-0">
+              <Globe2 size={24} />
+            </div>
+            <div>
+              <h3 className="font-semibold mb-1">Climate Integration</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Incorporates macro-climate indicators including the Oceanic Niño Index (ONI) and Dipole Mode Index (DMI) alongside local seasonal rainfall.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex gap-4">
+            <div className="w-12 h-12 bg-purple-100 text-purple-700 rounded-xl flex items-center justify-center shrink-0">
+              <Brain size={24} />
+            </div>
+            <div>
+              <h3 className="font-semibold mb-1">Machine Learning</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Powered by an Extreme Gradient Boosting (XGBoost) model, rigorously tested against a chronological hold-out set to prevent temporal data leakage.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex gap-4">
+            <div className="w-12 h-12 bg-amber-100 text-amber-700 rounded-xl flex items-center justify-center shrink-0">
+              <ShieldCheck size={24} />
+            </div>
+            <div>
+              <h3 className="font-semibold mb-1">Data Integrity</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                No artificial target imputation is performed. Missing yields remain missing to guarantee statistical honesty in all aggregations and insights.
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
