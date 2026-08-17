@@ -12,3 +12,5 @@ __pycache__/
 dist/
 build/
 *.log
+
+models/*_backup.pkl

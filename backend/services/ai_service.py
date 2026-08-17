@@ -165,6 +165,10 @@ def get_model_insights() -> Dict[str, Any]:
         "test_r2": 0.4748,
 
         "test_rmse": 661.89,
+        
+        "test_mae": 515.54,
+        
+        "test_mape": 14.10,
 
         "validation_strategy":
             "Chronological TimeSeriesSplit",

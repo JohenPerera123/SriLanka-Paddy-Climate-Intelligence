@@ -14,7 +14,7 @@ const AIAssistantPage: React.FC = () => {
   ]);
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  
+
   const chatMutation = useChat();
   const navigate = useNavigate();
 
@@ -67,7 +67,7 @@ const AIAssistantPage: React.FC = () => {
         <h1 className="text-3xl font-bold tracking-tight">AI Assistant</h1>
         <p className="text-muted-foreground">Interactive intelligence powered by Gemini and XGBoost.</p>
       </div>
-      
+
       <div className="bg-blue-50 border border-blue-200 text-blue-800 rounded-lg p-3 flex gap-2 items-center mb-4 text-sm">
         <Info size={16} className="shrink-0" />
         <p><strong>Note:</strong> The AI retrieves verified data using strict backend tools. It does not hallucinate statistics.</p>
@@ -82,36 +82,36 @@ const AIAssistantPage: React.FC = () => {
               </div>
               <div className={`max-w-[85%] flex flex-col gap-3 ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
                 <div className={`rounded-2xl px-5 py-3 ${msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-slate-100 dark:bg-slate-800'}`}>
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                  <p className="text-sm leading-relaxed whitespace-pre-wrap text-white">{msg.content}</p>
                 </div>
-                
+
                 {/* Inline Chart */}
                 {msg.structured_data && Array.isArray(msg.structured_data) && msg.structured_data.length > 0 && (
                   <div className="w-full bg-white dark:bg-slate-900 border border-border rounded-xl p-4 shadow-sm">
                     <h4 className="text-sm font-semibold mb-4 flex items-center gap-2">
-                      <BarChart3 size={16} className="text-primary" /> 
+                      <BarChart3 size={16} className="text-primary" />
                       Data Visualization
                     </h4>
                     <div className="h-64 w-full">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={msg.structured_data}>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                          <XAxis 
-                            dataKey={Object.keys(msg.structured_data[0])[0]} 
-                            axisLine={false} 
-                            tickLine={false} 
-                            tick={{fontSize: 12, fill: '#64748b'}} 
+                          <XAxis
+                            dataKey={Object.keys(msg.structured_data[0])[0]}
+                            axisLine={false}
+                            tickLine={false}
+                            tick={{ fontSize: 12, fill: '#64748b' }}
                           />
-                          <YAxis 
-                            axisLine={false} 
-                            tickLine={false} 
-                            tick={{fontSize: 12, fill: '#64748b'}}
+                          <YAxis
+                            axisLine={false}
+                            tickLine={false}
+                            tick={{ fontSize: 12, fill: '#64748b' }}
                           />
-                          <RechartsTooltip cursor={{fill: 'transparent'}} contentStyle={{borderRadius: '8px'}} />
-                          <Bar 
-                            dataKey={Object.keys(msg.structured_data[0])[1]} 
-                            fill="#3b82f6" 
-                            radius={[4, 4, 0, 0]} 
+                          <RechartsTooltip cursor={{ fill: 'transparent' }} contentStyle={{ borderRadius: '8px' }} />
+                          <Bar
+                            dataKey={Object.keys(msg.structured_data[0])[1]}
+                            fill="#3b82f6"
+                            radius={[4, 4, 0, 0]}
                           />
                         </BarChart>
                       </ResponsiveContainer>
@@ -121,7 +121,7 @@ const AIAssistantPage: React.FC = () => {
 
                 {/* Map Directive */}
                 {msg.map_directive && (
-                  <button 
+                  <button
                     onClick={() => handleMapClick(msg.map_directive!)}
                     className="flex items-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 px-4 py-2 rounded-lg text-sm font-medium hover:bg-emerald-100 transition-colors shadow-sm"
                   >
@@ -147,7 +147,7 @@ const AIAssistantPage: React.FC = () => {
           )}
           <div ref={messagesEndRef} />
         </div>
-        
+
         {chatMutation.isError && (
           <div className="px-4 py-2 bg-destructive/10 text-destructive text-sm flex items-center gap-2 border-t border-destructive/20">
             <AlertTriangle size={16} />
@@ -157,15 +157,15 @@ const AIAssistantPage: React.FC = () => {
 
         <div className="p-4 border-t border-border bg-slate-50 dark:bg-slate-900">
           <form onSubmit={handleSubmit} className="flex gap-2">
-            <input 
-              type="text" 
+            <input
+              type="text"
               value={input}
               onChange={e => setInput(e.target.value)}
               disabled={chatMutation.isPending}
               placeholder="Ask about paddy yields, districts, or climate trends..."
               className="flex-1 rounded-full border border-input bg-background px-4 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
             />
-            <button 
+            <button
               type="submit"
               disabled={chatMutation.isPending || !input.trim()}
               className="bg-primary text-primary-foreground w-10 h-10 rounded-full flex justify-center items-center hover:bg-primary/90 transition-colors shrink-0 disabled:opacity-50"

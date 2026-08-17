@@ -95,6 +95,25 @@ class ModelInsightsResponse(BaseModel):
     model: str
     test_r2: float
     test_rmse: float
+    test_mae: float
+    test_mape: float
     validation_strategy: str
     top_features_shap: List[str]
     note: str
+
+class ModelComparisonMetric(BaseModel):
+    model: str
+    cv_mean_rmse: float
+    cv_std_rmse: float
+    r2: float
+    rmse: float
+    mae: float
+    mape: float
+
+class ModelComparisonResultResponse(BaseModel):
+    models: List[ModelComparisonMetric]
+    production_model: str
+    best_cv_model: str
+    best_test_model: str
+    production_decision: str
+    statistical_justification: str

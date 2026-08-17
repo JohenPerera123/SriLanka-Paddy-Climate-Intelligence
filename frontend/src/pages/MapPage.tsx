@@ -36,7 +36,13 @@ const MapPage: React.FC = () => {
     historyData.records.forEach(r => {
       const val = selectedMetric === 'yield' ? r.yield_kg_per_ha : r.rainfall_mm;
       if (val != null) {
-        dict[r.district.toLowerCase()] = val;
+        // Map dataset names to GeoJSON canonical names
+        const normalizedDatasetName = r.district.toLowerCase().trim();
+        let canonicalName = normalizedDatasetName;
+        if (canonicalName === 'moneragala') canonicalName = 'monaragala';
+        if (canonicalName === 'mullattivu') canonicalName = 'mullaitivu';
+        
+        dict[canonicalName] = val;
         if (val < min) min = val;
         if (val > max) max = val;
       }
@@ -120,8 +126,8 @@ const MapPage: React.FC = () => {
             style={(feature) => {
               let fill = '#f1f5f9';
               if (feature?.properties?.shapeName) {
-                const districtName = feature.properties.shapeName.replace(' District', '').toLowerCase();
-                fill = getColor(dataDict[districtName]);
+                const geojsonName = feature.properties.shapeName.replace(' District', '').toLowerCase().trim();
+                fill = getColor(dataDict[geojsonName]);
               }
               return {
                 color: '#475569',
@@ -133,8 +139,8 @@ const MapPage: React.FC = () => {
             onEachFeature={(feature, layer) => {
               if (feature.properties && feature.properties.shapeName) {
                 const rawName = feature.properties.shapeName.replace(' District', '');
-                const districtName = rawName.toLowerCase();
-                const val = dataDict[districtName];
+                const geojsonName = rawName.toLowerCase().trim();
+                const val = dataDict[geojsonName];
                 
                 let tooltipContent = `<div class="font-bold text-sm">${rawName}</div>`;
                 if (val !== undefined) {

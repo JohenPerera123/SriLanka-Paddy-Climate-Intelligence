@@ -126,9 +126,30 @@ export interface ModelInsightsResponse {
   model: string;
   test_r2: number;
   test_rmse: number;
+  test_mae: number;
+  test_mape: number;
   validation_strategy: string;
   top_features_shap: string[];
   note: string;
+}
+
+export interface ModelComparisonMetric {
+  model: string;
+  cv_mean_rmse: number;
+  cv_std_rmse: number;
+  r2: number;
+  rmse: number;
+  mae: number;
+  mape: number;
+}
+
+export interface ModelComparisonResultResponse {
+  models: ModelComparisonMetric[];
+  production_model: string;
+  best_cv_model: string;
+  best_test_model: string;
+  production_decision: string;
+  statistical_justification: string;
 }
 
 export const api = {
@@ -165,5 +186,11 @@ export const api = {
   getModelInsights: async (): Promise<ModelInsightsResponse> => {
     const response = await apiClient.get<ModelInsightsResponse>('/api/model-insights');
     return response.data;
+  },
+  
+  getModelComparison: async (): Promise<ModelComparisonResultResponse> => {
+    const response = await apiClient.get<ModelComparisonResultResponse>('/api/model-comparison');
+    return response.data;
   }
 };
+

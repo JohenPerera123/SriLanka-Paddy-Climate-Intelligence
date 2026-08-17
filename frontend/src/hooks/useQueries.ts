@@ -61,3 +61,11 @@ export const useModelInsights = () => {
     staleTime: 1000 * 60 * 60, // 1 hour
   });
 };
+
+export const useModelComparison = () => {
+  return useQuery({
+    queryKey: ['model-comparison'],
+    queryFn: api.getModelComparison,
+    staleTime: 1000 * 60 * 60, // 1 hour
+  });
+};

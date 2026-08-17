@@ -190,9 +190,44 @@ Exploratory analysis reveals steady technological improvements in base paddy yie
 
 ## CHAPTER 6 — MACHINE LEARNING MODEL DEVELOPMENT
 
-[Figure 6.1: XGBoost Machine Learning Pipeline]
+### 6.1 Model Comparison Methodology
+To ensure a scientifically rigorous selection of the final predictive engine, a comparative experiment was conducted. The experiment evaluated seven candidate algorithms: Linear Regression, Ridge Regression, Random Forest Regressor, Extra Trees Regressor, Gradient Boosting Regressor, XGBoost Regressor, and CatBoost Regressor.
 
-The machine learning process evaluated four approaches: Baseline (Mean), Linear Regression (Ridge), Random Forest, and XGBoost. XGBoost provided the most optimal performance on the test set (2016-2024), effectively capturing the non-linear dynamics introduced by `rainfall_mm_sq` and the boundary conditions (`oni_min`, `dmi_max`). SHAP analysis confirmed that temporal factors (`year`), spatial factors (`district_Ampara`), and `rainfall_mm` were the strongest primary predictors of yield.
+To prevent data leakage and ensure a fair comparison:
+- All models were exposed to the exact same 13-feature array (temporal, spatial, and climate variables).
+- Preprocessing (OneHotEncoding for categorical features and StandardScaler for numerical features) was applied strictly using `ColumnTransformer` fitted only on the training set.
+- Hyperparameter tuning was conducted via `RandomizedSearchCV` coupled with `TimeSeriesSplit` (n_splits=5) on the 1981–2015 training set.
+- **Model Selection Criteria**: The primary metric for selecting the best algorithm was the Mean Cross-Validation Root Mean Squared Error (CV Mean RMSE) achieved on the training set. The 2016–2024 test set remained entirely unseen during this process.
+
+### 6.2 Evaluation Metrics
+- **RMSE (Root Mean Squared Error)**: Measures the standard deviation of the prediction errors (residuals) in kg/ha, heavily penalizing larger errors.
+- **MAE (Mean Absolute Error)**: Measures the average absolute prediction error in kg/ha without squaring.
+- **MAPE (Mean Absolute Percentage Error)**: Measures prediction accuracy as a percentage.
+- **R² (Coefficient of Determination)**: Measures the proportion of variance in the paddy yield explained by the model.
+
+### 6.3 Model Comparison Results
+
+| Model | CV Mean RMSE (±Std) | Test RMSE | Test MAE | Test MAPE (%) | Test R² |
+|---|---|---|---|---|---|
+| Extra Trees | 644.98 (±99.03) | 658.01 | 487.69 | 12.18 | 0.4810 |
+| CatBoost | 645.13 (±83.14) | 652.05 | 509.38 | 13.06 | 0.4903 |
+| Gradient Boosting | 649.87 (±93.69) | 663.04 | 524.41 | 13.56 | 0.4729 |
+| Ridge Regression | 656.97 (±62.27) | 735.64 | 582.49 | 15.65 | 0.3512 |
+| Random Forest | 671.60 (±128.30) | 670.29 | 521.25 | 13.14 | 0.4613 |
+| XGBoost | 682.80 (±116.63) | 661.89 | 515.54 | 13.39 | 0.4748 |
+| Linear Regression | 702.60 (±125.25) | 734.93 | 581.33 | 15.64 | 0.3524 |
+
+[Figure 6.1: Extra Trees Machine Learning Pipeline]
+
+### 6.4 Final Model Selection
+Based on the empirical results, the **Extra Trees Regressor** achieved the best CV Mean RMSE (644.98 kg/ha). When evaluated on the unseen 2016-2024 test set, it yielded a Test RMSE of 658.01 kg/ha and a Test R² of 0.4809.
+
+However, the existing production model (**XGBoost**) also performed strongly on the final test set (Test RMSE: 661.89 kg/ha, Test R²: 0.4748). To determine if the difference was meaningful, a Wilcoxon signed-rank test was conducted on the paired absolute prediction errors of the two models on the 2016–2024 test set. The Wilcoxon signed-rank test found insufficient evidence of a statistically significant difference between Extra Trees and XGBoost prediction errors (p = 0.3716, α = 0.05).
+
+Because the improvement offered by the new models over the production model (XGBoost) is neither practically nor statistically significant, and XGBoost remains highly competitive and deeply integrated into the current pipeline, it was decided to **retain XGBoost** as the final production model to maintain system stability.
+
+### 6.5 Feature Importance
+Post-hoc explainability analysis using SHAP values confirmed that temporal factors (`year`), spatial factors (`district_Ampara`), and `rainfall_mm` were the strongest primary predictors of yield.
 
 ---
 

@@ -12,7 +12,7 @@ load_dotenv()
 from backend.schemas.api_models import (
     PredictionRequest, PredictionResponse, DistrictResponse, 
     SummaryResponse, BIResponse, ClimateResponse, HistoryResponse, ChatRequest, ChatResponse,
-    ModelInsightsResponse
+    ModelInsightsResponse, ModelComparisonResultResponse
 )
 from backend.services.data_service import DataService
 from backend.services.ai_service import AIService, get_model_insights
@@ -224,6 +224,34 @@ def chat_with_ai(request: ChatRequest):
 def model_insights():
     insights_data = get_model_insights()
     return ModelInsightsResponse(**insights_data)
+
+@app.get("/api/model-comparison", response_model=ModelComparisonResultResponse)
+def get_model_comparison():
+    csv_path = os.path.join(BASE_DIR, "docs", "model_comparison_results.csv")
+    if not os.path.exists(csv_path):
+        raise HTTPException(status_code=404, detail="Model comparison results not found.")
+    
+    df = pd.read_csv(csv_path)
+    models_data = []
+    for _, row in df.iterrows():
+        models_data.append({
+            "model": row["Model"],
+            "cv_mean_rmse": float(row["CV_Mean_RMSE"]),
+            "cv_std_rmse": float(row["CV_Std_RMSE"]),
+            "r2": float(row["Test_R2"]),
+            "rmse": float(row["Test_RMSE"]),
+            "mae": float(row["Test_MAE"]),
+            "mape": float(row["Test_MAPE"])
+        })
+        
+    return ModelComparisonResultResponse(
+        models=models_data, 
+        production_model="XGBoost",
+        best_cv_model="Extra Trees",
+        best_test_model="CatBoost",
+        production_decision="Retain XGBoost",
+        statistical_justification="The Wilcoxon signed-rank test found insufficient evidence of a statistically significant difference between Extra Trees and XGBoost prediction errors (p = 0.3716, α = 0.05)."
+    )
 
 @app.get("/api/ai")
 def ai_assistant(query: str = ""):
