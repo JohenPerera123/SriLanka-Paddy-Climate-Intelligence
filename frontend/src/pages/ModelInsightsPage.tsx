@@ -59,13 +59,23 @@ const ModelInsightsPage: React.FC = () => {
             <div className="h-[280px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={modelMetrics} layout="vertical" margin={{ top: 5, right: 30, left: 40, bottom: 5 }}>
+                  <defs>
+                    <linearGradient id="bestModel" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.9}/>
+                      <stop offset="95%" stopColor="#34d399" stopOpacity={0.4}/>
+                    </linearGradient>
+                    <linearGradient id="otherModel" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="5%" stopColor="#94a3b8" stopOpacity={0.6}/>
+                      <stop offset="95%" stopColor="#cbd5e1" stopOpacity={0.3}/>
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} opacity={0.3} />
                   <XAxis type="number" domain={[400, 1000]} tickFormatter={val => val.toFixed(0)} />
                   <YAxis dataKey="name" type="category" width={140} tick={{ fontSize: 12 }} />
                   <Tooltip cursor={{fill: 'transparent'}} contentStyle={{ borderRadius: '8px' }} />
                   <Bar dataKey="cv_rmse" name="CV Mean RMSE (kg/ha)" radius={[0, 4, 4, 0]}>
                     {modelMetrics.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
+                      <Cell key={`cell-${index}`} fill={entry.color === '#10b981' ? 'url(#bestModel)' : 'url(#otherModel)'} />
                     ))}
                   </Bar>
                 </BarChart>

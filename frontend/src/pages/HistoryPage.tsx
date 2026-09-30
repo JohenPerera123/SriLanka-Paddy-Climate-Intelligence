@@ -1,6 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useHistory, useDistricts } from '../hooks/useQueries';
-import { Filter, Search, AlertTriangle } from 'lucide-react';
+import { Filter, Search, AlertTriangle, Download, TrendingUp, CloudRain } from 'lucide-react';
+import { 
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  ScatterChart, Scatter, ZAxis
+} from 'recharts';
 
 const HistoryPage: React.FC = () => {
   const { data: districtsData } = useDistricts();
@@ -35,13 +39,72 @@ const HistoryPage: React.FC = () => {
     setActiveFilters({ district: undefined, season: undefined, start_year: undefined, end_year: undefined });
   };
 
+  const handleDownloadCSV = () => {
+    if (!historyData?.records) return;
+    const headers = ['Year', 'District', 'Season', 'Yield_kg_ha', 'Rainfall_mm', 'ONI', 'DMI'];
+    const rows = historyData.records.map(r => 
+      [r.year, r.district, r.season, r.yield_kg_per_ha, r.rainfall_mm, r.oni_mean, r.dmi_mean].join(',')
+    );
+    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "paddyclimate_historical_data.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const trendData = useMemo(() => {
+    if (!historyData?.records) return [];
+    const grouped = historyData.records.reduce((acc, curr) => {
+      if (!acc[curr.year]) acc[curr.year] = { year: curr.year, totalYield: 0, count: 0 };
+      if (curr.yield_kg_per_ha) {
+        acc[curr.year].totalYield += curr.yield_kg_per_ha;
+        acc[curr.year].count += 1;
+      }
+      return acc;
+    }, {} as Record<number, { year: number, totalYield: number, count: number }>);
+    
+    return Object.values(grouped)
+      .map(g => ({ year: g.year, avgYield: g.count > 0 ? g.totalYield / g.count : 0 }))
+      .sort((a, b) => a.year - b.year);
+  }, [historyData]);
+
+  const scatterData = useMemo(() => {
+    if (!historyData?.records) return [];
+    return historyData.records
+      .filter(r => r.yield_kg_per_ha !== null && r.rainfall_mm !== null)
+      .map(r => ({
+        x: r.rainfall_mm,
+        y: r.yield_kg_per_ha,
+        z: 1, 
+        name: `${r.district} (${r.year} ${r.season})`
+      }));
+  }, [historyData]);
+
+  const insight = useMemo(() => {
+    if (!scatterData.length) return "No data available for insights.";
+    const avgY = scatterData.reduce((acc, curr) => acc + curr.y, 0) / scatterData.length;
+    return `Based on ${scatterData.length} valid records, the average yield across this selection is ${Math.round(avgY).toLocaleString()} kg/ha.`;
+  }, [scatterData]);
+
   return (
     <div className="space-y-8 animate-in fade-in duration-500 max-w-7xl mx-auto pb-12">
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-border">
-        <h1 className="text-3xl font-extrabold tracking-tight mb-2 text-foreground flex items-center gap-3">
-          Historical Analysis
-        </h1>
-        <p className="text-muted-foreground text-lg">Deep dive into historical paddy yield and climate data (1981 - 2024).</p>
+      <div className="bg-white p-6 rounded-2xl shadow-sm border border-border flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-extrabold tracking-tight mb-2 text-foreground flex items-center gap-3">
+            Historical Analysis
+          </h1>
+          <p className="text-muted-foreground text-lg">Deep dive into historical paddy yield and climate data (1981 - 2024).</p>
+        </div>
+        <button 
+          onClick={handleDownloadCSV}
+          disabled={!historyData || historyData.records.length === 0}
+          className="bg-slate-800 text-white px-5 py-2.5 rounded-lg font-bold hover:bg-slate-700 transition-all shadow-sm flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <Download size={18} /> Export CSV
+        </button>
       </div>
 
       <div className="bg-card border border-border rounded-2xl p-6 shadow-md shadow-slate-200/50">
@@ -112,9 +175,76 @@ const HistoryPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Analytics Charts */}
+      {historyData && historyData.records.length > 0 && !isLoading && !isError && (
+        <>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
+            {/* Trend Chart */}
+            <div className="bg-white border border-border rounded-2xl p-6 shadow-md shadow-slate-200/50">
+              <div className="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                <div className="p-2 bg-purple-50 rounded-lg text-purple-600"><TrendingUp size={20} /></div>
+                <h2 className="text-xl font-bold text-slate-800">Filtered Yield Trend over Time</h2>
+              </div>
+              <div className="h-72 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={trendData} margin={{ top: 5, right: 20, bottom: 5, left: 10 }}>
+                    <defs>
+                      <linearGradient id="colorFilteredYield" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#9333ea" stopOpacity={0.4}/>
+                        <stop offset="95%" stopColor="#9333ea" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" opacity={0.6} />
+                    <XAxis dataKey="year" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} dy={10} />
+                    <YAxis width={60} axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} tickFormatter={(val) => val.toLocaleString()} />
+                    <Tooltip 
+                      formatter={(value: any) => [Math.round(Number(value)).toLocaleString(), 'Avg Yield (kg/ha)']}
+                      labelFormatter={(label) => `Year: ${label}`}
+                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)' }}
+                    />
+                    <Area type="monotone" dataKey="avgYield" stroke="#9333ea" fillOpacity={1} fill="url(#colorFilteredYield)" strokeWidth={3} activeDot={{ r: 6, strokeWidth: 0, fill: '#9333ea' }} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Scatter Chart */}
+            <div className="bg-white border border-border rounded-2xl p-6 shadow-md shadow-slate-200/50">
+              <div className="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                <div className="p-2 bg-blue-50 rounded-lg text-blue-500"><CloudRain size={20} /></div>
+                <h2 className="text-xl font-bold text-slate-800">Rainfall vs Yield (Scatter)</h2>
+              </div>
+              <div className="h-72 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ScatterChart margin={{ top: 5, right: 20, bottom: 5, left: 10 }}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.6} />
+                    <XAxis type="number" dataKey="x" name="Rainfall" unit="mm" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} dy={10} />
+                    <YAxis type="number" dataKey="y" name="Yield (kg/ha)" width={60} axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} tickFormatter={(val) => val.toLocaleString()} />
+                    <ZAxis type="number" dataKey="z" range={[40, 40]} />
+                    <Tooltip 
+                      cursor={{ strokeDasharray: '3 3' }}
+                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                      formatter={(value: any, name: string) => [Math.round(Number(value)).toLocaleString(), name]}
+                    />
+                    <Scatter name="Yield vs Rain" data={scatterData} fill="#3b82f6" opacity={0.6} />
+                  </ScatterChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-emerald-50 border-l-4 border-l-emerald-500 border-y border-r border-emerald-200 text-emerald-900 rounded-r-lg p-5 flex gap-4 shadow-sm">
+            <div className="text-sm">
+              <p className="font-bold text-base mb-1 text-emerald-800">Dynamic AI Insight</p>
+              <p className="leading-relaxed">{insight}</p>
+            </div>
+          </div>
+        </>
+      )}
+
       <div className="bg-card border border-border rounded-2xl shadow-md shadow-slate-200/50 overflow-hidden flex flex-col">
         <div className="p-5 border-b border-border flex justify-between items-center bg-slate-50/80">
-          <h2 className="font-bold text-lg text-slate-800">Historical Records</h2>
+          <h2 className="font-bold text-lg text-slate-800">Historical Records Table</h2>
           <span className="text-sm font-semibold text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200 shadow-sm">
             {isLoading ? 'Querying...' : `${historyData?.total.toLocaleString() || 0} records`}
           </span>

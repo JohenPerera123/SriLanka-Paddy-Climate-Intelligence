@@ -11,7 +11,9 @@ import {
   Legend,
   ResponsiveContainer,
   LineChart,
-  Line
+  Line,
+  AreaChart,
+  Area
 } from 'recharts';
 
 const BIPage: React.FC = () => {
@@ -155,6 +157,12 @@ const BIPage: React.FC = () => {
                 data={biData.district_summary.sort((a,b) => (b.average_yield || 0) - (a.average_yield || 0))}
                 margin={{ top: 5, right: 30, left: 20, bottom: 60 }}
               >
+                <defs>
+                  <linearGradient id="biDistrictYield" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.9}/>
+                    <stop offset="95%" stopColor="#60a5fa" stopOpacity={0.4}/>
+                  </linearGradient>
+                </defs>
                 <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
                 <XAxis 
                   dataKey="district" 
@@ -164,13 +172,15 @@ const BIPage: React.FC = () => {
                   tick={{fontSize: 11}} 
                 />
                 <YAxis 
-                  label={{ value: 'Yield (kg/ha)', angle: -90, position: 'insideLeft', offset: -10 }} 
+                  width={60}
+                  tickFormatter={(val) => val.toLocaleString()}
+                  label={{ value: 'Yield (kg/ha)', angle: -90, position: 'insideLeft', offset: 0 }} 
                 />
                 <Tooltip 
                   formatter={(value: any) => [Math.round(Number(value)).toLocaleString(), 'kg/ha']}
                   contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0' }}
                 />
-                <Bar dataKey="average_yield" name="Average Yield" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="average_yield" name="Average Yield" fill="url(#biDistrictYield)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -185,16 +195,26 @@ const BIPage: React.FC = () => {
                 data={seasonChartData}
                 margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
               >
+                <defs>
+                  <linearGradient id="seasonYield" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.9}/>
+                    <stop offset="95%" stopColor="#60a5fa" stopOpacity={0.4}/>
+                  </linearGradient>
+                  <linearGradient id="seasonRainfall" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.9}/>
+                    <stop offset="95%" stopColor="#34d399" stopOpacity={0.4}/>
+                  </linearGradient>
+                </defs>
                 <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
                 <XAxis dataKey="name" />
-                <YAxis yAxisId="left" orientation="left" />
-                <YAxis yAxisId="right" orientation="right" />
+                <YAxis yAxisId="left" orientation="left" width={60} tickFormatter={(val) => val.toLocaleString()} />
+                <YAxis yAxisId="right" orientation="right" width={40} />
                 <Tooltip 
                   contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0' }}
                 />
                 <Legend />
-                <Bar yAxisId="left" dataKey="Yield (kg/ha)" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                <Bar yAxisId="right" dataKey="Rainfall (mm)" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <Bar yAxisId="left" dataKey="Yield (kg/ha)" fill="url(#seasonYield)" radius={[4, 4, 0, 0]} />
+                <Bar yAxisId="right" dataKey="Rainfall (mm)" fill="url(#seasonRainfall)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -205,30 +225,40 @@ const BIPage: React.FC = () => {
           <h2 className="text-lg font-semibold mb-4 truncate">Historical Yield Trend (1981 - 2024)</h2>
           <div className="h-[350px]">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart
+              <AreaChart
                 data={biData.yearly_trends}
                 margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
               >
+                <defs>
+                  <linearGradient id="biHistoricalYield" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.4}/>
+                    <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
                 <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
                 <XAxis dataKey="year" />
                 <YAxis 
-                  label={{ value: 'Average Yield (kg/ha)', angle: -90, position: 'insideLeft', offset: -10 }} 
+                  width={70}
+                  tickFormatter={(val) => val.toLocaleString()}
+                  label={{ value: 'Average Yield (kg/ha)', angle: -90, position: 'insideLeft', offset: 0 }} 
                 />
                 <Tooltip 
                   formatter={(value: any) => [Math.round(Number(value)).toLocaleString(), 'kg/ha']}
                   labelFormatter={(label) => `Year: ${label}`}
                   contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0' }}
                 />
-                <Line 
+                <Area 
                   type="monotone" 
                   dataKey="average_yield" 
                   name="Avg Yield" 
                   stroke="#8b5cf6" 
                   strokeWidth={3} 
+                  fillOpacity={1}
+                  fill="url(#biHistoricalYield)"
                   dot={{ r: 2 }} 
                   activeDot={{ r: 6 }} 
                 />
-              </LineChart>
+              </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>

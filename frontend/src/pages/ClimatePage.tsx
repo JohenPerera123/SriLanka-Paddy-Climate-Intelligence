@@ -1,6 +1,6 @@
 import React from 'react';
-import { useClimate } from '../hooks/useQueries';
-import { AlertTriangle, CloudSun, CloudRain, Droplets } from 'lucide-react';
+import { useClimate, useHistory } from '../hooks/useQueries';
+import { AlertTriangle, CloudSun, CloudRain, Droplets, TrendingUp } from 'lucide-react';
 import {
   LineChart,
   Line,
@@ -10,11 +10,30 @@ import {
   Tooltip,
   Legend,
   ResponsiveContainer,
-  ReferenceLine
+  ReferenceLine,
+  AreaChart,
+  Area,
+  ScatterChart,
+  Scatter,
+  ZAxis
 } from 'recharts';
 
 const ClimatePage: React.FC = () => {
   const { data: climateData, isLoading, isError, refetch } = useClimate();
+  const { data: historyData } = useHistory({});
+
+  const scatterData = React.useMemo(() => {
+    if (!historyData?.records) return [];
+    return historyData.records
+      .filter(r => r.yield_kg_per_ha !== null && r.oni_mean !== null && r.dmi_mean !== null)
+      .map(r => ({
+        yield: r.yield_kg_per_ha,
+        oni: r.oni_mean,
+        dmi: r.dmi_mean,
+        z: 1,
+        name: `${r.district} (${r.year} ${r.season})`
+      }));
+  }, [historyData]);
 
   if (isLoading) {
     return (
@@ -102,10 +121,20 @@ const ClimatePage: React.FC = () => {
           </div>
           <div className="h-[400px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+              <AreaChart data={chartData} margin={{ top: 5, right: 30, left: 10, bottom: 5 }}>
+                <defs>
+                  <linearGradient id="colorONI" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#f97316" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#f97316" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="colorDMI" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
                 <CartesianGrid strokeDasharray="3 3" opacity={0.6} vertical={false} stroke="#e2e8f0" />
                 <XAxis dataKey="year" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} dy={10} />
-                <YAxis label={{ value: 'Index Magnitude', angle: -90, position: 'insideLeft', offset: -10, fill: '#64748b', fontSize: 13, fontWeight: 600 }} axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} dx={-10} />
+                <YAxis label={{ value: 'Index Magnitude', angle: -90, position: 'insideLeft', offset: 0, fill: '#64748b', fontSize: 13, fontWeight: 600 }} width={60} axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} />
                 <Tooltip 
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)', backgroundColor: 'rgba(255, 255, 255, 0.95)' }} 
                   content={({ active, payload, label }) => {
@@ -130,9 +159,9 @@ const ClimatePage: React.FC = () => {
                 <Legend wrapperStyle={{ paddingTop: '20px' }} iconType="circle" />
                 <ReferenceLine y={0.5} stroke="#ef4444" strokeDasharray="3 3" label={{ position: 'insideTopLeft', value: 'El Niño Threshold', fill: '#ef4444', fontSize: 12 }} />
                 <ReferenceLine y={-0.5} stroke="#3b82f6" strokeDasharray="3 3" label={{ position: 'insideBottomLeft', value: 'La Niña Threshold', fill: '#3b82f6', fontSize: 12 }} />
-                <Line type="monotone" dataKey="oni_mean" name="ONI (ENSO)" stroke="#f97316" strokeWidth={3} dot={{ r: 4, fill: '#f97316', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 8, strokeWidth: 0 }} />
-                <Line type="monotone" dataKey="dmi_mean" name="DMI (IOD)" stroke="#8b5cf6" strokeWidth={3} dot={{ r: 4, fill: '#8b5cf6', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 8, strokeWidth: 0 }} />
-              </LineChart>
+                <Area type="monotone" dataKey="oni_mean" name="ONI (ENSO)" stroke="#f97316" fillOpacity={1} fill="url(#colorONI)" strokeWidth={3} dot={{ r: 4, fill: '#f97316', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 8, strokeWidth: 0 }} />
+                <Area type="monotone" dataKey="dmi_mean" name="DMI (IOD)" stroke="#8b5cf6" fillOpacity={1} fill="url(#colorDMI)" strokeWidth={3} dot={{ r: 4, fill: '#8b5cf6', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 8, strokeWidth: 0 }} />
+              </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
@@ -145,10 +174,16 @@ const ClimatePage: React.FC = () => {
           </div>
           <div className="h-[350px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+              <AreaChart data={chartData} margin={{ top: 5, right: 30, left: 10, bottom: 5 }}>
+                <defs>
+                  <linearGradient id="colorClimateRainfall" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
                 <CartesianGrid strokeDasharray="3 3" opacity={0.6} vertical={false} stroke="#e2e8f0" />
                 <XAxis dataKey="year" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} dy={10} />
-                <YAxis label={{ value: 'Rainfall (mm)', angle: -90, position: 'insideLeft', offset: -10, fill: '#64748b', fontSize: 13, fontWeight: 600 }} axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} dx={-10} />
+                <YAxis label={{ value: 'Rainfall (mm)', angle: -90, position: 'insideLeft', offset: 0, fill: '#64748b', fontSize: 13, fontWeight: 600 }} width={60} axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} />
                 <Tooltip 
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)', backgroundColor: 'rgba(255, 255, 255, 0.95)' }} 
                   content={({ active, payload, label }) => {
@@ -166,8 +201,56 @@ const ClimatePage: React.FC = () => {
                     return null;
                   }}
                 />
-                <Line type="monotone" dataKey="rainfall_mean" name="Avg Rainfall" stroke="#3b82f6" strokeWidth={4} dot={{ r: 4, fill: '#3b82f6', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 8, strokeWidth: 0 }} />
-              </LineChart>
+                <Area type="monotone" dataKey="rainfall_mean" name="Avg Rainfall" stroke="#3b82f6" fillOpacity={1} fill="url(#colorClimateRainfall)" strokeWidth={4} dot={{ r: 4, fill: '#3b82f6', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 8, strokeWidth: 0 }} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* ONI Scatter */}
+        <div className="bg-white border border-border rounded-2xl p-6 shadow-md shadow-slate-200/50">
+          <div className="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+            <div className="p-2 bg-orange-50 rounded-lg text-orange-500"><TrendingUp size={20} /></div>
+            <h2 className="text-xl font-bold text-slate-800">ONI vs Yield Correlation</h2>
+          </div>
+          <div className="h-[300px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <ScatterChart margin={{ top: 5, right: 20, bottom: 5, left: 10 }}>
+                <CartesianGrid strokeDasharray="3 3" opacity={0.6} />
+                <XAxis type="number" dataKey="oni" name="ONI" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} dy={10} />
+                <YAxis type="number" dataKey="yield" name="Yield (kg/ha)" width={60} axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} tickFormatter={(val) => val.toLocaleString()} />
+                <ZAxis type="number" dataKey="z" range={[40, 40]} />
+                <Tooltip 
+                  cursor={{ strokeDasharray: '3 3' }}
+                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                  formatter={(value: any, name: string) => [Number(value).toLocaleString(), name]}
+                />
+                <Scatter name="Yield vs ONI" data={scatterData} fill="#f97316" opacity={0.4} />
+              </ScatterChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* DMI Scatter */}
+        <div className="bg-white border border-border rounded-2xl p-6 shadow-md shadow-slate-200/50">
+          <div className="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+            <div className="p-2 bg-purple-50 rounded-lg text-purple-600"><TrendingUp size={20} /></div>
+            <h2 className="text-xl font-bold text-slate-800">DMI vs Yield Correlation</h2>
+          </div>
+          <div className="h-[300px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <ScatterChart margin={{ top: 5, right: 20, bottom: 5, left: 10 }}>
+                <CartesianGrid strokeDasharray="3 3" opacity={0.6} />
+                <XAxis type="number" dataKey="dmi" name="DMI" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} dy={10} />
+                <YAxis type="number" dataKey="yield" name="Yield (kg/ha)" width={60} axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} tickFormatter={(val) => val.toLocaleString()} />
+                <ZAxis type="number" dataKey="z" range={[40, 40]} />
+                <Tooltip 
+                  cursor={{ strokeDasharray: '3 3' }}
+                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                  formatter={(value: any, name: string) => [Number(value).toLocaleString(), name]}
+                />
+                <Scatter name="Yield vs DMI" data={scatterData} fill="#8b5cf6" opacity={0.4} />
+              </ScatterChart>
             </ResponsiveContainer>
           </div>
         </div>

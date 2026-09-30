@@ -94,7 +94,13 @@ const AIAssistantPage: React.FC = () => {
                     </h4>
                     <div className="h-64 w-full">
                       <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={msg.structured_data}>
+                        <BarChart data={msg.structured_data} margin={{ top: 5, right: 20, bottom: 5, left: 10 }}>
+                          <defs>
+                            <linearGradient id="aiChartGradient" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.9}/>
+                              <stop offset="95%" stopColor="#60a5fa" stopOpacity={0.4}/>
+                            </linearGradient>
+                          </defs>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                           <XAxis
                             dataKey={Object.keys(msg.structured_data[0])[0]}
@@ -103,14 +109,16 @@ const AIAssistantPage: React.FC = () => {
                             tick={{ fontSize: 12, fill: '#64748b' }}
                           />
                           <YAxis
+                            width={60}
                             axisLine={false}
                             tickLine={false}
                             tick={{ fontSize: 12, fill: '#64748b' }}
+                            tickFormatter={(val) => typeof val === 'number' ? val.toLocaleString() : val}
                           />
                           <RechartsTooltip cursor={{ fill: 'transparent' }} contentStyle={{ borderRadius: '8px' }} />
                           <Bar
                             dataKey={Object.keys(msg.structured_data[0])[1]}
-                            fill="#3b82f6"
+                            fill="url(#aiChartGradient)"
                             radius={[4, 4, 0, 0]}
                           />
                         </BarChart>
